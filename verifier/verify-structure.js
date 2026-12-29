@@ -36,6 +36,35 @@ check('solution pages use wx storage cache with v2 serialisation', () => {
   assert.ok(js.includes('wx.getStorageSync')); assert.ok(js.includes('wx.setStorageSync'));
   assert.ok(js.includes('deserializeState')); assert.ok(js.includes('serializeState'));
 });
+check('component WXML buttons fire reserve/return/renew triggerEvents', () => {
+  const cardWxml = read('solution/miniprogram/components/book-card/book-card.wxml');
+  const cardJs = read('solution/miniprogram/components/book-card/book-card.js');
+  assert.ok(cardWxml.includes('<button bindtap="onBorrow"'));
+  assert.ok(cardWxml.includes('<button bindtap="onReserve"'));
+  assert.ok(cardJs.includes("triggerEvent('borrow'"));
+  assert.ok(cardJs.includes("triggerEvent('reserve'"));
+  const loanWxml = read('solution/miniprogram/components/loan-status/loan-status.wxml');
+  const loanJs = read('solution/miniprogram/components/loan-status/loan-status.js');
+  assert.ok(loanWxml.includes('<button bindtap="onReturn"'));
+  assert.ok(loanWxml.includes('<button bindtap="onRenew"'));
+  assert.ok(loanJs.includes("triggerEvent('return'"));
+  assert.ok(loanJs.includes("triggerEvent('renew'"));
+  // pages actually listen for all four component events
+  const pageWxml = read('solution/miniprogram/pages/booklist/booklist.wxml');
+  for (const ev of ['bind:borrow', 'bind:reserve', 'bind:return', 'bind:renew'])
+    assert.ok(pageWxml.includes(ev), ev);
+});
+check('no residual .d.ts files under solution/', () => {
+  const found = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.d.ts')) found.push(p);
+    }
+  })(path.join(root, 'solution'));
+  assert.deepStrictEqual(found, []);
+});
 let pass = 0, fail = 0;
 for (const [n, f] of checks) { try { f(); pass++; console.log('PASS ' + n); } catch (e) { fail++; console.log('FAIL ' + n + ': ' + e.message); } }
 console.log(`\n${pass} passed, ${fail} failed`);

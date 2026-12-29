@@ -1,2 +1,3 @@
 <view class="card"><text>{{book.title}}</text><text>{{available}} available</text>
-<button bindtap="onBorrow" disabled="{{available === 0}}">Borrow</button></view>
+<button bindtap="onBorrow" disabled="{{available === 0}}">Borrow</button>
+<button bindtap="onReserve" disabled="{{available > 0}}">Reserve</button></view>

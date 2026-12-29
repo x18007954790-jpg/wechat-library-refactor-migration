@@ -223,3 +223,71 @@ EXTRA MUTANTS PASS (2/2 killed)
 $ npx tsc --noEmit
 exit=0
 ```
+
+## Review-fix round 3 (component buttons + true mutants + cancel-waiting state)
+
+Three blockers fixed:
+
+1. Component WXML buttons: `book-card.wxml` gained a Reserve button
+   (`bindtap="onReserve"`, disabled while copies are available) next
+   to Borrow; `loan-status.wxml` gained Return/Renew buttons
+   (`bindtap="onReturn"` / `bindtap="onRenew"`, disabled unless the
+   loan is active). Handlers fire the existing
+   `reserve`/`return`/`renew` triggerEvents; booklist page already
+   listens via `bind:reserve`/`bind:return`/`bind:renew`.
+   `verify-structure.js` now asserts this wiring (and that no
+   residual `.d.ts` remains under `solution/`): 7 checks.
+2. M-D/M-E are true source mutants: `scripts/run-mutants-extra.js`
+   copies `solution/miniprogram/`, mutates the copied source
+   (M-D: draft `items` cleared in lendingRepository.js; M-E:
+   duplicate-loan guard removed in lendingService.js borrow), runs
+   the real verifier on the mutated copy and requires exit=1.
+   Baseline unmutated copy passes first. Log regenerated at
+   `verification/mutants-extra.log`.
+3. Cancel-waiting assertion now also constructs a state with a copy
+   available (copiesTotal 1, no loans, two waiting reservations):
+   cancelling the first waiting reservation must leave the second
+   `waiting` with `readyUntil: null` and availableCopies 1. An
+   unconditional-promote mutant copy was run manually against the
+   verifier and is killed by exactly this check (28/29, exit=1).
+
+README Verification section completed (structure/smoke/mutants/tsc
+commands with expected results); BLIND-RUN.md gained record 2.
+
+Real output (Node v24.22.1, 2026-12-29T05:23:21Z):
+```
+$ node verifier/verify.js workspace/miniprogram/services/lendingService.js
+0 passed, 29 failed
+exit=1
+$ node verifier/verify.js solution/miniprogram/services/lendingService.js
+29 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/alternative-impl.js
+29 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/incomplete-fix.js
+1 passed, 28 failed
+exit=1
+$ node verifier/verify-structure.js
+PASS booklist page declares usingComponents book-card+loan-status
+PASS loans page exists with loan-status component
+PASS TypeScript source + tsconfig + Node20 lock present
+PASS legacy workspace loads seed with old rules and drafts
+PASS solution pages use wx storage cache with v2 serialisation
+PASS component WXML buttons fire reserve/return/renew triggerEvents
+PASS no residual .d.ts files under solution/
+
+7 passed, 0 failed
+exit=0
+$ node scripts/smoke.js
+SMOKE PASS
+$ node scripts/run-mutants-extra.js
+baseline (unmutated copy): exit=0  29 passed, 0 failed
+M-D old-draft-clear: exit=1 (expected 1), 27 passed, 2 failed, killed: true
+M-E component double-trigger: exit=1 (expected 1), 28 passed, 1 failed, killed: true
+EXTRA MUTANTS PASS (2/2 true source mutants killed by verifier, exit=1 each)
+$ npm ci && ./node_modules/.bin/tsc --noEmit
+exit=0
+$ find . -name '*.d.ts' -not -path './node_modules/*' | wc -l
+0
+```

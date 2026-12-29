@@ -1,1 +1,3 @@
-<view>{{loan.bookId}} · {{loan.status}} · renewals {{loan.renewals}}</view>
+<view>{{loan.bookId}} · {{loan.status}} · renewals {{loan.renewals}}
+<button bindtap="onReturn" disabled="{{loan.status !== 'active'}}">Return</button>
+<button bindtap="onRenew" disabled="{{loan.status !== 'active'}}">Renew</button></view>

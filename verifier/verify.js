@@ -270,7 +270,7 @@ check('reserve duplicate when already ready rejects', () => {
   assert.strictEqual(s.listReservations('book-b')[0].status, 'ready');
   expectCode(() => s.reserve({ id: 'r2', bookId: 'book-b', memberId: 'member-2', now: T0 + DAY }), 'DUPLICATE_RESERVATION');
 });
-check('cancelling waiting reservation does not promote', () => {
+check('cancelling waiting reservation does not promote, even with a copy available', () => {
   const s = fresh();
   s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
   s.reserve({ id: 'r1', bookId: 'book-b', memberId: 'member-2', now: T0 });
@@ -280,6 +280,25 @@ check('cancelling waiting reservation does not promote', () => {
   assert.strictEqual(rs[0].status, 'cancelled');
   assert.strictEqual(rs[1].status, 'waiting');
   assert.strictEqual(s.availableCopies('book-b'), 0);
+  // Constructed state with a copy AVAILABLE and a waiting queue: an
+  // unconditional-promote mutant (cancel always calls promote) would
+  // wrongly flip r2 to ready here, which the no-copies case above
+  // cannot detect (promote is a no-op when availableCopies is 0).
+  const s2 = createLendingSystem({ schemaVersion: 2,
+    books: [{ id: 'book-b', title: 'Beta', author: 'Bo', tags: [], copiesTotal: 1 }],
+    members: [{ id: 'member-2', level: 'regular' }, { id: 'member-3', level: 'regular' }],
+    loans: [],
+    reservations: [
+      { id: 'r1', bookId: 'book-b', memberId: 'member-2', createdAt: T0, status: 'waiting', readyUntil: null, seq: 1 },
+      { id: 'r2', bookId: 'book-b', memberId: 'member-3', createdAt: T0, status: 'waiting', readyUntil: null, seq: 2 }],
+    drafts: [], seq: 2 });
+  assert.strictEqual(s2.availableCopies('book-b'), 1);
+  s2.cancelReservation('r1', T0);
+  const rs2 = s2.listReservations('book-b');
+  assert.strictEqual(rs2[0].status, 'cancelled');
+  assert.strictEqual(rs2[1].status, 'waiting');
+  assert.strictEqual(rs2[1].readyUntil, null);
+  assert.strictEqual(s2.availableCopies('book-b'), 1);
 });
 check('serializeState rejects non-v2 state with BAD_VERSION', () => {
   expectCode(() => serializeState(null), 'BAD_VERSION');
