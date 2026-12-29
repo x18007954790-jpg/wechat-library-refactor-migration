@@ -291,3 +291,48 @@ exit=0
 $ find . -name '*.d.ts' -not -path './node_modules/*' | wc -l
 0
 ```
+
+## Review-fix round 4 (remaining contract assertions + milestones)
+
+Verifier now 33 checks: added the four remaining README-contract
+assertions — `exportState()` deep-copy isolation (mutating exported
+books/tags/loans/drafts/members does not affect internal state),
+`listReservations(bookId)` filtering (per-book, unfiltered, unknown
+book), migration draft dedupe by id (first wins, distinct ids kept),
+and `addBook` input `tags` array isolation (mutating the caller's
+array or the returned copy does not affect stored tags). Each new
+check was proven against a true source mutant copy of
+`solution/miniprogram/` (exportState returning internal state,
+listReservations filter removed, draft dedupe removed, addBook
+storing the caller's tags array by reference): every mutant fails
+exactly its new check, 32 passed / 1 failed, exit=1.
+`MILESTONES.md` now carries dates (2026-12-29) and relative output
+links for M1-M6 (21 links, all resolve to files in this package).
+
+Real output (Node v24.22.1, 2026-12-29T05:26:53Z):
+```
+$ node verifier/verify.js workspace/miniprogram/services/lendingService.js
+0 passed, 33 failed
+exit=1
+$ node verifier/verify.js solution/miniprogram/services/lendingService.js
+33 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/alternative-impl.js
+33 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/incomplete-fix.js
+1 passed, 32 failed
+exit=1
+$ node verifier/verify-structure.js
+7 passed, 0 failed
+exit=0
+$ node scripts/smoke.js
+SMOKE PASS
+$ node scripts/run-mutants-extra.js
+baseline (unmutated copy): exit=0  33 passed, 0 failed
+M-D old-draft-clear: exit=1 (expected 1), 30 passed, 3 failed, killed: true
+M-E component double-trigger: exit=1 (expected 1), 32 passed, 1 failed, killed: true
+EXTRA MUTANTS PASS (2/2 true source mutants killed by verifier, exit=1 each)
+$ npm ci && ./node_modules/.bin/tsc --noEmit
+exit=0
+```

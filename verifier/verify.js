@@ -306,6 +306,67 @@ check('serializeState rejects non-v2 state with BAD_VERSION', () => {
   expectCode(() => serializeState('null'), 'BAD_VERSION');
   expectCode(() => serializeState({ schemaVersion: 2, books: [] }), 'BAD_VERSION');
 });
+check('exportState returns a deep copy isolated from internal state', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-a', memberId: 'member-1', now: T0 });
+  s.saveDraft({ id: 'd1', memberId: 'member-1', items: [{ bookId: 'book-a', note: 'n' }],
+    tags: ['x'], updatedAt: T0, schemaVersion: 2 });
+  const exported = s.exportState();
+  exported.books[0].copiesTotal = 99;
+  exported.books[0].tags.push('hacked');
+  exported.loans[0].status = 'returned';
+  exported.drafts[0].items.length = 0;
+  exported.drafts[0].tags.push('hacked');
+  exported.members.length = 0;
+  assert.strictEqual(s.listBooks()[0].copiesTotal, 2);
+  assert.deepStrictEqual(s.listBooks()[0].tags, ['sf']);
+  assert.strictEqual(s.getLoan('l1').status, 'active');
+  assert.strictEqual(s.availableCopies('book-a'), 1);
+  assert.deepStrictEqual(s.getDraft('d1').items, [{ bookId: 'book-a', note: 'n' }]);
+  assert.deepStrictEqual(s.getDraft('d1').tags, ['x']);
+  const again = s.exportState();
+  assert.strictEqual(again.members.length, 3);
+  assert.strictEqual(again.loans[0].status, 'active');
+});
+check('listReservations filters by bookId', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  s.reserve({ id: 'r-b', bookId: 'book-b', memberId: 'member-2', now: T0 });
+  s.borrow({ id: 'l2', bookId: 'book-a', memberId: 'member-1', now: T0 });
+  s.borrow({ id: 'l3', bookId: 'book-a', memberId: 'member-2', now: T0 });
+  s.reserve({ id: 'r-a', bookId: 'book-a', memberId: 'member-3', now: T0 });
+  assert.deepStrictEqual(s.listReservations('book-a').map(r => r.id), ['r-a']);
+  assert.deepStrictEqual(s.listReservations('book-b').map(r => r.id), ['r-b']);
+  assert.deepStrictEqual(s.listReservations().map(r => r.id), ['r-b', 'r-a']);
+  assert.deepStrictEqual(s.listReservations('nope'), []);
+});
+check('migration dedupes drafts by id, first wins', () => {
+  const state = migrateLegacyData({ schemaVersion: 1,
+    books: [{ id: 'book-a', copiesTotal: 1 }, { id: 'book-b', copiesTotal: 1 }],
+    members: [{ id: 'member-1' }, { id: 'member-2' }],
+    loans: [],
+    drafts: [
+      { id: 'd1', memberId: 'member-1', bookIds: 'book-a', notes: 'first', tags: 'keep',
+        updated: '2026-01-01T00:00:00.000Z' },
+      { id: 'd1', memberId: 'member-2', bookIds: 'book-b', notes: 'second', tags: 'drop',
+        updated: '2026-01-02T00:00:00.000Z' },
+      { id: 'd2', memberId: 'member-2', bookIds: 'book-b', notes: '', tags: '',
+        updated: '2026-01-03T00:00:00.000Z' }] });
+  assert.deepStrictEqual(state.drafts.map(d => d.id), ['d1', 'd2']);
+  assert.strictEqual(state.drafts[0].memberId, 'member-1');
+  assert.deepStrictEqual(state.drafts[0].items, [{ bookId: 'book-a', note: 'first' }]);
+  assert.deepStrictEqual(state.drafts[0].tags, ['keep']);
+});
+check('addBook isolates the input tags array', () => {
+  const s = createLendingSystem();
+  const tags = ['sf', 'classic'];
+  const returned = s.addBook({ id: 'book-x', title: 'X', tags, copiesTotal: 1 });
+  tags.push('hacked');
+  tags[0] = 'mutated';
+  returned.tags.push('also-hacked');
+  assert.deepStrictEqual(s.listBooks()[0].tags, ['sf', 'classic']);
+  assert.deepStrictEqual(s.exportState().books[0].tags, ['sf', 'classic']);
+});
 
 let passed = 0, failed = 0;
 for (const [name, fn] of checks) {

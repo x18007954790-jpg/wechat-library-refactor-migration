@@ -115,10 +115,10 @@ format and always stores v2.
 
 ```
 npm ci                                                                    # Node 20.x, installs locked typescript 5.6.3
-node verifier/verify.js workspace/miniprogram/services/lendingService.js  # stub: must FAIL (0/29, exit=1)
-node verifier/verify.js solution/miniprogram/services/lendingService.js   # reference: must PASS (29/29, exit=0)
-node verifier/verify.js verifier/alternative-impl.js                      # alternative: must PASS (29/29, exit=0)
-node verifier/verify.js verifier/incomplete-fix.js                        # incomplete: must FAIL (1/29, exit=1)
+node verifier/verify.js workspace/miniprogram/services/lendingService.js  # stub: must FAIL (0/33, exit=1)
+node verifier/verify.js solution/miniprogram/services/lendingService.js   # reference: must PASS (33/33, exit=0)
+node verifier/verify.js verifier/alternative-impl.js                      # alternative: must PASS (33/33, exit=0)
+node verifier/verify.js verifier/incomplete-fix.js                        # incomplete: must FAIL (1/33, exit=1)
 node verifier/verify-structure.js                                         # structure: must PASS (7/7, exit=0)
 node scripts/smoke.js                                                     # page smoke (mock wx/Page): SMOKE PASS
 node scripts/run-mutants-extra.js                                         # true source mutants M-D/M-E: verifier exit=1 each

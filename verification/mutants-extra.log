@@ -1,4 +1,4 @@
-baseline (unmutated copy): exit=0  29 passed, 0 failed
+baseline (unmutated copy): exit=0  33 passed, 0 failed
 
 M-D old-draft-clear (v1 draft migration drops all items)
   mutate copy of solution/miniprogram/repositories/lendingRepository.js: const items = ids.map(...)  ->  const items = []
@@ -6,7 +6,8 @@ M-D old-draft-clear (v1 draft migration drops all items)
   exit=1 (expected 1)
   FAIL draft v1 flat format upgrades to v2 structured: ERR_ASSERTION
   FAIL migration converts v1 payload, recomputes fines, upgrades drafts: ERR_ASSERTION
-  27 passed, 2 failed
+  FAIL migration dedupes drafts by id, first wins: ERR_ASSERTION
+  30 passed, 3 failed
   M-D killed: true
 
 M-E component double-trigger (duplicate-loan guard removed, a double-fired borrow creates a second loan with the same id)
@@ -14,7 +15,7 @@ M-E component double-trigger (duplicate-loan guard removed, a double-fired borro
   command: node verifier/verify.js <tmp>/miniprogram/services/lendingService.js
   exit=1 (expected 1)
   FAIL unknown book/member and duplicate ids reject with codes: ERR_ASSERTION
-  28 passed, 1 failed
+  32 passed, 1 failed
   M-E killed: true
 
 EXTRA MUTANTS PASS (2/2 true source mutants killed by verifier, exit=1 each)
