@@ -67,7 +67,7 @@ for (const m of MUTANTS) {
   const { tmp, tree, service } = freshCopy();
   try {
     const target = path.join(tree, m.file);
-    const before = fs.readFileSync(target, 'utf8');
+    const before = fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n');
     assert.strictEqual(before.split(m.find).length - 1, 1,
       m.id + ': mutation anchor must occur exactly once in ' + m.file);
     fs.writeFileSync(target, before.replace(m.find, m.replace));
