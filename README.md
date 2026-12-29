@@ -41,8 +41,40 @@ const { createLendingSystem, migrateLegacyData, migrateDraft,
 `availableCopies`, `borrow`, `returnBook`, `renew`, `reserve`,
 `cancelReservation`, `expireReady`, `saveDraft`, `getDraft`,
 `getLoan`, `listLoans`, `listReservations`, `isBlocked`,
-`exportState`. Objects handed out are copies. Errors are `Error`
+`exportState`, `listBooks`. Objects handed out are copies. Errors are `Error`
 objects with a `.code`.
+
+## Public API contract
+
+All timestamps are caller-passed milliseconds since epoch. Returned
+objects are deep copies; mutating them never affects internal state.
+Errors are `Error` instances with a string `.code`.
+
+| Function | Input | Returns | Error codes |
+|---|---|---|---|
+| `createLendingSystem(state?)` | optional v2 state | system object | `BAD_VERSION` |
+| `addBook({id,title?,author?,tags?,copiesTotal})` | book | Book copy | `DUPLICATE_ID` |
+| `addMember({id,level?})` | member | Member copy | `DUPLICATE_ID` |
+| `listBooks()` | — | Book[] copies, insertion order | — |
+| `availableCopies(bookId)` | string | number | `BOOK_NOT_FOUND` |
+| `borrow({id,bookId,memberId,now})` | loan request | Loan copy (dueAt=now+21d) | `BOOK_NOT_FOUND`,`MEMBER_NOT_FOUND`,`DUPLICATE_ID`,`MEMBER_BLOCKED`,`LOAN_LIMIT`,`NO_COPIES` |
+| `returnBook(loanId,now)` | string, ms | Loan copy with fineCents | `LOAN_NOT_FOUND`,`BAD_STATUS` |
+| `renew(loanId,now)` | string, ms | Loan copy (dueAt+14d) | `LOAN_NOT_FOUND`,`BAD_STATUS`,`OVERDUE`,`RENEWAL_LIMIT`,`RESERVED` (own reservation ignored) |
+| `reserve({id,bookId,memberId,now})` | reservation | Reservation copy (waiting) | `BOOK_NOT_FOUND`,`MEMBER_NOT_FOUND`,`DUPLICATE_ID`,`DUPLICATE_RESERVATION`,`COPIES_AVAILABLE` |
+| `cancelReservation(id,now)` | string, ms | Reservation copy | `RESERVATION_NOT_FOUND`,`BAD_STATUS` |
+| `expireReady(now)` | ms | string[] expired ids (strictly after readyUntil) | — |
+| `saveDraft(draft)` | v1 or v2 draft | v2 Draft copy | `BAD_DRAFT` |
+| `getDraft(id)` / `getLoan(id)` | string | copy or `null` | — |
+| `listLoans({memberId?,bookId?,status?}?)` | filter | Loan[] by borrowedAt, then creation | — |
+| `listReservations(bookId?)` | optional string | Reservation[] by creation | — |
+| `isBlocked(memberId,now)` | string, ms | boolean | `MEMBER_NOT_FOUND` |
+| `exportState()` | — | v2 state copy | — |
+| `migrateLegacyData(v1)` | v1 payload | v2 state (first-wins dedupe, renewals preserved) | `BAD_VERSION` |
+| `migrateDraft(draft)` | v1/v2 draft | v2 draft | `BAD_DRAFT` |
+| `serializeState(state)` | v2 state | JSON string | `BAD_VERSION` |
+| `deserializeState(text)` | JSON string | v2 state | `BAD_VERSION` |
+| `DAY` | — | 86400000 | — |
+
 
 ### Lending rules (preserved + formalised)
 

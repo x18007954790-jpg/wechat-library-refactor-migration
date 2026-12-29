@@ -190,3 +190,36 @@ books book-a:2,book-b:1 loans 1
 after borrow loans 2 book-b available 0 cache saved true
 loans page loans 2
 ```
+
+## Review-fix round 2 (blind spots + contract + pages)
+
+Verifier now 29 checks (added 8 blind spots: renew with own
+reservation, expireReady boundary, migration first-wins dedupe,
+renewals preserved, listLoans bookId filter, listBooks copies,
+reserve duplicate while ready, cancel waiting does not promote;
+plus serializeState BAD_VERSION validation). README gained Public
+API contract table. Smoke script landed at scripts/smoke.js.
+Extra mutants M-D/M-E script + log. BLIND-RUN timestamped.
+Pages gained return/renew/reserve entries, loans persist lifecycle
+(onShow/onHide/onUnload), solution app.js/app.json/app.wxss/
+project.config.json; extra .d.ts removed (wx.ts ambient module).
+
+Real output:
+```
+$ node verifier/verify.js workspace/miniprogram/services/lendingService.js
+0 passed, 29 failed
+$ node verifier/verify.js solution/miniprogram/services/lendingService.js
+29 passed, 0 failed
+$ node verifier/verify.js verifier/alternative-impl.js
+29 passed, 0 failed
+$ node verifier/verify.js verifier/incomplete-fix.js
+1 passed, 28 failed
+$ node verifier/verify-structure.js
+5 passed, 0 failed
+$ node scripts/smoke.js
+SMOKE PASS
+$ node scripts/run-mutants-extra.js
+EXTRA MUTANTS PASS (2/2 killed)
+$ npx tsc --noEmit
+exit=0
+```

@@ -20,7 +20,11 @@ function migrateDraft(d) {
     tags: String(d.tags || '').split(',').map(s => s.trim()).filter(Boolean),
     updatedAt: Number.isFinite(t) ? t : 0, schemaVersion: 2 };
 }
-function serializeState(s) { return JSON.stringify(s); }
+function serializeState(s) {
+  if (!s || s.schemaVersion !== 2 || !Array.isArray(s.books) || !Array.isArray(s.members) ||
+      !Array.isArray(s.loans) || !Array.isArray(s.reservations) || !Array.isArray(s.drafts)) fail('BAD_VERSION');
+  return JSON.stringify(s);
+}
 function deserializeState(text) {
   let s; try { s = JSON.parse(text); } catch (e) { fail('BAD_VERSION'); }
   if (!s || s.schemaVersion !== 2 || !Array.isArray(s.books) || !Array.isArray(s.members) ||
@@ -103,6 +107,7 @@ class Sys {
   listReservations(bookId) { return this.s.reservations.filter(r => !bookId || r.bookId === bookId)
     .sort((a, b) => a.seq - b.seq).map(clone); }
   exportState() { return clone(this.s); }
+  listBooks() { return this.s.books.map(clone); }
 }
 function migrateLegacyData(v1) {
   if (!v1 || v1.schemaVersion !== 1) fail('BAD_VERSION');

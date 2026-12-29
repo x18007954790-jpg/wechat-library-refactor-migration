@@ -13,4 +13,13 @@ Page({
     this.setData({ loans: this.system.listLoans({ memberId: 'member-1' }) });
   },
   persist() { wx.setStorageSync('lending-v2', serializeState(this.system.exportState())); },
+  onShow() { if (this.system) this.setData({ loans: this.system.listLoans({ memberId: 'member-1' }) }); },
+  onHide() { if (this.system) this.persist(); },
+  onUnload() { if (this.system) this.persist(); },
+  /** @param {{detail:{loanId:string}}} e */
+  onReturn(e) { this.system.returnBook(e.detail.loanId, Date.now()); this.persist();
+    this.setData({ loans: this.system.listLoans({ memberId: 'member-1' }) }); },
+  /** @param {{detail:{loanId:string}}} e */
+  onRenew(e) { this.system.renew(e.detail.loanId, Date.now()); this.persist();
+    this.setData({ loans: this.system.listLoans({ memberId: 'member-1' }) }); },
 });

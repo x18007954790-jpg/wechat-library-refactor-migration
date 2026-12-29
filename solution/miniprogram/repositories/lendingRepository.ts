@@ -7,7 +7,14 @@ export function emptyState(): LendingState {
            reservations: [], drafts: [], seq: 0 };
 }
 export function clone<T>(x: T): T { return JSON.parse(JSON.stringify(x)) as T; }
-export function serializeState(state: LendingState): string { return JSON.stringify(state); }
+export function serializeState(state: LendingState): string {
+  if (!state || state.schemaVersion !== 2 || !Array.isArray(state.books) ||
+      !Array.isArray(state.members) || !Array.isArray(state.loans) ||
+      !Array.isArray(state.reservations) || !Array.isArray(state.drafts)) {
+    fail('BAD_VERSION');
+  }
+  return JSON.stringify(state);
+}
 export function deserializeState(text: string): LendingState {
   let s: LendingState;
   try { s = JSON.parse(text) as LendingState; } catch (e) { fail('BAD_VERSION'); }

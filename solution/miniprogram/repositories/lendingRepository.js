@@ -13,7 +13,14 @@ function emptyState() {
         reservations: [], drafts: [], seq: 0 };
 }
 function clone(x) { return JSON.parse(JSON.stringify(x)); }
-function serializeState(state) { return JSON.stringify(state); }
+function serializeState(state) {
+    if (!state || state.schemaVersion !== 2 || !Array.isArray(state.books) ||
+        !Array.isArray(state.members) || !Array.isArray(state.loans) ||
+        !Array.isArray(state.reservations) || !Array.isArray(state.drafts)) {
+        (0, lendingRules_1.fail)('BAD_VERSION');
+    }
+    return JSON.stringify(state);
+}
 function deserializeState(text) {
     let s;
     try {

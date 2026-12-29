@@ -210,6 +210,84 @@ check('migrated system keeps enforcing copies and blocked rules', () => {
   expectCode(() => s.borrow({ id: 'l3', bookId: 'book-a', memberId: 'member-1', now }), 'MEMBER_BLOCKED');
 });
 
+check('renew allowed despite own reservation (self-reservation)', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  // own reservation cannot be created while holding copy via reserve dup? create via second book path:
+  // member-1 reserves book-b is blocked by copies? available=0 so allowed, and renew must ignore own
+  s.reserve({ id: 'r1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  assert.strictEqual(s.renew('l1', T0 + DAY).dueAt, T0 + 35 * DAY);
+});
+check('expireReady boundary: at readyUntil not expired, +1ms expired', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  s.reserve({ id: 'r1', bookId: 'book-b', memberId: 'member-2', now: T0 });
+  s.returnBook('l1', T0 + DAY);
+  assert.deepStrictEqual(s.expireReady(T0 + 4 * DAY), []);
+  assert.deepStrictEqual(s.expireReady(T0 + 4 * DAY + 1), ['r1']);
+  assert.strictEqual(s.availableCopies('book-b'), 1);
+});
+check('migration dedupe is first-wins for books and loans', () => {
+  const state = migrateLegacyData({ schemaVersion: 1,
+    books: [{ id: 'book-a', title: 'First', copiesTotal: 1 }, { id: 'book-a', title: 'Second', copiesTotal: 9 }],
+    members: [{ id: 'member-1' }, { id: 'member-2' }],
+    loans: [
+      { id: 'l1', bookId: 'book-a', memberId: 'member-1', borrowed: '2026-01-01T00:00:00.000Z' },
+      { id: 'l1', bookId: 'book-a', memberId: 'member-2', borrowed: '2026-01-02T00:00:00.000Z' }],
+    drafts: [] });
+  assert.strictEqual(state.books[0].title, 'First');
+  assert.strictEqual(state.books[0].copiesTotal, 1);
+  assert.strictEqual(state.loans[0].memberId, 'member-1');
+});
+check('migration preserves renewals count', () => {
+  const state = migrateLegacyData({ schemaVersion: 1,
+    books: [{ id: 'book-a', copiesTotal: 1 }], members: [{ id: 'member-1' }],
+    loans: [{ id: 'l1', bookId: 'book-a', memberId: 'member-1', borrowed: '2026-01-01T00:00:00.000Z', renewals: 2 }],
+    drafts: [] });
+  assert.strictEqual(state.loans[0].renewals, 2);
+  const s = createLendingSystem(state);
+  expectCode(() => s.renew('l1', Date.parse('2026-01-10T00:00:00.000Z')), 'RENEWAL_LIMIT');
+});
+check('listLoans filters by bookId', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-a', memberId: 'member-1', now: T0 });
+  s.borrow({ id: 'l2', bookId: 'book-b', memberId: 'member-2', now: T0 });
+  assert.deepStrictEqual(s.listLoans({ bookId: 'book-a' }).map(l => l.id), ['l1']);
+  assert.deepStrictEqual(s.listLoans({ bookId: 'nope' }), []);
+});
+check('listBooks returns copies of all books', () => {
+  const s = fresh();
+  const books = s.listBooks();
+  assert.deepStrictEqual(books.map(b => b.id), ['book-a', 'book-b']);
+  books[0].copiesTotal = 99;
+  assert.strictEqual(s.listBooks()[0].copiesTotal, 2);
+});
+check('reserve duplicate when already ready rejects', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  s.reserve({ id: 'r1', bookId: 'book-b', memberId: 'member-2', now: T0 });
+  s.returnBook('l1', T0 + DAY);
+  assert.strictEqual(s.listReservations('book-b')[0].status, 'ready');
+  expectCode(() => s.reserve({ id: 'r2', bookId: 'book-b', memberId: 'member-2', now: T0 + DAY }), 'DUPLICATE_RESERVATION');
+});
+check('cancelling waiting reservation does not promote', () => {
+  const s = fresh();
+  s.borrow({ id: 'l1', bookId: 'book-b', memberId: 'member-1', now: T0 });
+  s.reserve({ id: 'r1', bookId: 'book-b', memberId: 'member-2', now: T0 });
+  s.reserve({ id: 'r2', bookId: 'book-b', memberId: 'member-3', now: T0 });
+  s.cancelReservation('r1', T0);
+  const rs = s.listReservations('book-b');
+  assert.strictEqual(rs[0].status, 'cancelled');
+  assert.strictEqual(rs[1].status, 'waiting');
+  assert.strictEqual(s.availableCopies('book-b'), 0);
+});
+check('serializeState rejects non-v2 state with BAD_VERSION', () => {
+  expectCode(() => serializeState(null), 'BAD_VERSION');
+  expectCode(() => serializeState({ schemaVersion: 1 }), 'BAD_VERSION');
+  expectCode(() => serializeState('null'), 'BAD_VERSION');
+  expectCode(() => serializeState({ schemaVersion: 2, books: [] }), 'BAD_VERSION');
+});
+
 let passed = 0, failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); passed++; console.log('PASS ' + name); }

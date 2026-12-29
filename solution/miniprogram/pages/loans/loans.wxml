@@ -1,1 +1,1 @@
-<view><loan-status wx:for="{{loans}}" wx:key="id" loan="{{item}}" /></view>
+<view><loan-status wx:for="{{loans}}" wx:key="id" loan="{{item}}" bind:return="onReturn" bind:renew="onRenew" /></view>

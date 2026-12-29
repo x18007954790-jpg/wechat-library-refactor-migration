@@ -20,6 +20,25 @@ Page({
       loans: system.listLoans({ memberId: 'member-1' }),
     });
   },
+  /** @param {{detail:{loanId:string}}} e */
+  onReturn(e) {
+    this.system.returnBook(e.detail.loanId, Date.now());
+    wx.setStorageSync('lending-v2', serializeState(this.system.exportState()));
+    this.refresh();
+  },
+  /** @param {{detail:{loanId:string}}} e */
+  onRenew(e) {
+    this.system.renew(e.detail.loanId, Date.now());
+    wx.setStorageSync('lending-v2', serializeState(this.system.exportState()));
+    this.refresh();
+  },
+  /** @param {{detail:{bookId:string}}} e */
+  onReserve(e) {
+    this.system.reserve({ id: 'res-' + Date.now(), bookId: e.detail.bookId,
+      memberId: 'member-1', now: Date.now() });
+    wx.setStorageSync('lending-v2', serializeState(this.system.exportState()));
+    this.refresh();
+  },
   /** @param {{detail:{bookId:string}}} e */
   onBorrow(e) {
     this.system.borrow({ id: 'loan-' + Date.now(), bookId: e.detail.bookId,
