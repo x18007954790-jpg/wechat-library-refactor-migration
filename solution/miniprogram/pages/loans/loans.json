@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "My loans",
+  "usingComponents": {
+    "loan-status": "../../components/loan-status/loan-status"
+  }
+}

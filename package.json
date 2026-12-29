@@ -1,0 +1,15 @@
+{
+  "name": "wechat-library-refactor-migration",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "verify": "node verifier/verify.js solution/miniprogram/services/lendingService.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

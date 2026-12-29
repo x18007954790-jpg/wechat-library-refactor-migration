@@ -121,3 +121,25 @@ FAIL migrated system keeps enforcing copies and blocked rules: BAD_VERSION
 exit=1
 ```
 
+
+## 5. Structural verifier (components/TS/cache/legacy seed)
+
+```
+$ node verifier/verify-structure.js
+PASS booklist page declares usingComponents book-card+loan-status
+PASS loans page exists with loan-status component
+PASS TypeScript source + tsconfig + Node20 lock present
+PASS legacy workspace loads seed with old rules and drafts
+PASS solution pages use wx storage cache with v2 serialisation
+
+5 passed, 0 failed
+exit=0
+```
+
+## 6. Mutants (must FAIL)
+
+```
+M-A fine cap removed: 18 passed, 2 failed
+M-B loan limit 5->6: 19 passed, 1 failed
+M-C ready hold 3d->30d: 18 passed, 2 failed
+```

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "Books",
+  "usingComponents": {
+    "book-card": "../../components/book-card/book-card",
+    "loan-status": "../../components/loan-status/loan-status"
+  }
+}

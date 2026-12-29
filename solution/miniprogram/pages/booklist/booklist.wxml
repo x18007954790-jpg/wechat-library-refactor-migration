@@ -1,0 +1,1 @@
+<view><book-card wx:for="{{books}}" wx:key="id" book="{{item}}" available="{{item.available}}" bind:borrow="onBorrow" /><loan-status wx:for="{{loans}}" wx:key="id" loan="{{item}}" /></view>
