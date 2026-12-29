@@ -7,7 +7,8 @@
   },
   "scripts": {
     "verify": "node verifier/verify.js solution/miniprogram/services/lendingService.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "typescript": "5.6.3"

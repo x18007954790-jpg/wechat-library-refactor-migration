@@ -143,3 +143,50 @@ M-A fine cap removed: 18 passed, 2 failed
 M-B loan limit 5->6: 19 passed, 1 failed
 M-C ready hold 3d->30d: 18 passed, 2 failed
 ```
+
+## Review-fix round (TypeScript substantive + usable pages)
+
+TypeScript is now the source of truth for domain/repository/service
+(`lendingRules.ts`, `lendingRepository.ts`, `lendingService.ts`, imported
+by each other); the `.js` files beside them are compiled output
+(`npm run build`, tsconfig.build.json) and remain the verifier entry.
+`tsc --noEmit` (allowJs+checkJs) covers all solution `.ts` and `.js`,
+including pages and components. Pages load the bundled v1 seed
+(migrated) or the v2 wx-storage cache on `onLoad`, `setData` real
+books/loans, and borrow against the populated system.
+
+Real output (Node v24.22.1):
+
+```
+$ node verifier/verify.js workspace/miniprogram/services/lendingService.js
+
+0 passed, 20 failed
+exit=1
+$ node verifier/verify.js solution/miniprogram/services/lendingService.js
+
+20 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/alternative-impl.js
+
+20 passed, 0 failed
+exit=0
+$ node verifier/verify.js verifier/incomplete-fix.js
+
+1 passed, 19 failed
+exit=1
+$ node verifier/verify-structure.js
+PASS booklist page declares usingComponents book-card+loan-status
+PASS loans page exists with loan-status component
+PASS TypeScript source + tsconfig + Node20 lock present
+PASS legacy workspace loads seed with old rules and drafts
+PASS solution pages use wx storage cache with v2 serialisation
+
+5 passed, 0 failed
+exit=0
+$ npx tsc --noEmit
+exit=0
+$ page smoke (mock wx/Page)
+books book-a:2,book-b:1 loans 1
+after borrow loans 2 book-b available 0 cache saved true
+loans page loans 2
+```
