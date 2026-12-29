@@ -1,0 +1,123 @@
+# Verification record
+
+Environment: Node v24.22.1, Linux x86_64, date 2026-12-29.
+The verifier has 20 checks. All outputs below are real, complete command output.
+Supplemental scripts: verifier/alternative-impl.js (single class + Maps) and
+verifier/incomplete-fix.js (borrow/return only, no fines/reservations/draft upgrade).
+
+## 1. Initial workspace stub — must FAIL
+
+```
+$ node verifier/verify.js workspace/miniprogram/services/lendingService.js
+FAIL borrow sets 21-day due date, copies decrease, copies are copies: NOT_IMPLEMENTED
+FAIL no copies left rejects NO_COPIES: NOT_IMPLEMENTED
+FAIL unknown book/member and duplicate ids reject with codes: NOT_IMPLEMENTED
+FAIL member limit is 5 active loans; return frees a slot: NOT_IMPLEMENTED
+FAIL overdue member is blocked until return: NOT_IMPLEMENTED
+FAIL fine is 50c per started overdue day, capped at 2000c: NOT_IMPLEMENTED
+FAIL return rules: unknown and double return reject: NOT_IMPLEMENTED
+FAIL renew adds 14 days, max 2, not when overdue: NOT_IMPLEMENTED
+FAIL reservation requires no copies and blocks renewal: NOT_IMPLEMENTED
+FAIL return promotes first reservation to ready hold for 3 days: NOT_IMPLEMENTED
+FAIL expired ready hold promotes next in queue: NOT_IMPLEMENTED
+FAIL cancelling a ready reservation promotes next: NOT_IMPLEMENTED
+FAIL draft v1 flat format upgrades to v2 structured: NOT_IMPLEMENTED
+FAIL saveDraft upgrades on save and overwrites by id: NOT_IMPLEMENTED
+FAIL migration converts v1 payload, recomputes fines, upgrades drafts: NOT_IMPLEMENTED
+FAIL migration drops orphans, duplicates and bad rows; rejects v2: NOT_IMPLEMENTED
+FAIL state round-trips through serialise/deserialise: NOT_IMPLEMENTED
+FAIL listLoans filters and orders by borrowedAt then creation: NOT_IMPLEMENTED
+FAIL generated fine model matches per-day cap rule: NOT_IMPLEMENTED
+FAIL migrated system keeps enforcing copies and blocked rules: NOT_IMPLEMENTED
+
+0 passed, 20 failed
+exit=1
+```
+
+## 2. Reference solution — must PASS
+
+```
+$ node verifier/verify.js solution/miniprogram/services/lendingService.js
+PASS borrow sets 21-day due date, copies decrease, copies are copies
+PASS no copies left rejects NO_COPIES
+PASS unknown book/member and duplicate ids reject with codes
+PASS member limit is 5 active loans; return frees a slot
+PASS overdue member is blocked until return
+PASS fine is 50c per started overdue day, capped at 2000c
+PASS return rules: unknown and double return reject
+PASS renew adds 14 days, max 2, not when overdue
+PASS reservation requires no copies and blocks renewal
+PASS return promotes first reservation to ready hold for 3 days
+PASS expired ready hold promotes next in queue
+PASS cancelling a ready reservation promotes next
+PASS draft v1 flat format upgrades to v2 structured
+PASS saveDraft upgrades on save and overwrites by id
+PASS migration converts v1 payload, recomputes fines, upgrades drafts
+PASS migration drops orphans, duplicates and bad rows; rejects v2
+PASS state round-trips through serialise/deserialise
+PASS listLoans filters and orders by borrowedAt then creation
+PASS generated fine model matches per-day cap rule
+PASS migrated system keeps enforcing copies and blocked rules
+
+20 passed, 0 failed
+exit=0
+```
+
+## 3. Alternative correct implementation — must PASS
+
+```
+$ node verifier/verify.js verifier/alternative-impl.js
+PASS borrow sets 21-day due date, copies decrease, copies are copies
+PASS no copies left rejects NO_COPIES
+PASS unknown book/member and duplicate ids reject with codes
+PASS member limit is 5 active loans; return frees a slot
+PASS overdue member is blocked until return
+PASS fine is 50c per started overdue day, capped at 2000c
+PASS return rules: unknown and double return reject
+PASS renew adds 14 days, max 2, not when overdue
+PASS reservation requires no copies and blocks renewal
+PASS return promotes first reservation to ready hold for 3 days
+PASS expired ready hold promotes next in queue
+PASS cancelling a ready reservation promotes next
+PASS draft v1 flat format upgrades to v2 structured
+PASS saveDraft upgrades on save and overwrites by id
+PASS migration converts v1 payload, recomputes fines, upgrades drafts
+PASS migration drops orphans, duplicates and bad rows; rejects v2
+PASS state round-trips through serialise/deserialise
+PASS listLoans filters and orders by borrowedAt then creation
+PASS generated fine model matches per-day cap rule
+PASS migrated system keeps enforcing copies and blocked rules
+
+20 passed, 0 failed
+exit=0
+```
+
+## 4. Incomplete refactor — must FAIL
+
+```
+$ node verifier/verify.js verifier/incomplete-fix.js
+PASS borrow sets 21-day due date, copies decrease, copies are copies
+FAIL no copies left rejects NO_COPIES: ERR_ASSERTION
+FAIL unknown book/member and duplicate ids reject with codes: ERR_ASSERTION
+FAIL member limit is 5 active loans; return frees a slot: ERR_ASSERTION
+FAIL overdue member is blocked until return: ERR_ASSERTION
+FAIL fine is 50c per started overdue day, capped at 2000c: ERR_ASSERTION
+FAIL return rules: unknown and double return reject: ERR_ASSERTION
+FAIL renew adds 14 days, max 2, not when overdue: ERR_ASSERTION
+FAIL reservation requires no copies and blocks renewal: COPIES_AVAILABLE
+FAIL return promotes first reservation to ready hold for 3 days: COPIES_AVAILABLE
+FAIL expired ready hold promotes next in queue: COPIES_AVAILABLE
+FAIL cancelling a ready reservation promotes next: COPIES_AVAILABLE
+FAIL draft v1 flat format upgrades to v2 structured: ERR_ASSERTION
+FAIL saveDraft upgrades on save and overwrites by id: ERR_ASSERTION
+FAIL migration converts v1 payload, recomputes fines, upgrades drafts: BAD_VERSION
+FAIL migration drops orphans, duplicates and bad rows; rejects v2: BAD_VERSION
+FAIL state round-trips through serialise/deserialise: ERR_ASSERTION
+FAIL listLoans filters and orders by borrowedAt then creation: ERR_ASSERTION
+FAIL generated fine model matches per-day cap rule: ERR_ASSERTION
+FAIL migrated system keeps enforcing copies and blocked rules: BAD_VERSION
+
+1 passed, 19 failed
+exit=1
+```
+

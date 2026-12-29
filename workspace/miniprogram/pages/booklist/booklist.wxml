@@ -1,0 +1,1 @@
+<view wx:for="{{books}}" wx:key="id">{{item.title}}</view>

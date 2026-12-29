@@ -1,0 +1,1 @@
+<view wx:for="{{loans}}" wx:key="id">{{item.bookId}} due {{item.dueAt}}</view>

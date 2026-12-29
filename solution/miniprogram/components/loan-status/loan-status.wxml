@@ -1,0 +1,1 @@
+<view>{{loan.bookId}} · {{loan.status}} · renewals {{loan.renewals}}</view>
